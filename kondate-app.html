@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Kondate App v1.5.0 -->
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
@@ -90,9 +91,10 @@
       }
       .suggest button + button{border-top:1px solid var(--line);}
       .suggest button:active{background:var(--accent-soft);}
-      /* 料理名サジェスト：absoluteで被せず、料理ブロック（親）の中に通常フローで表示する */
-      .dish-name-wrap{min-width:0;}
-      .suggest.dish-suggest{position:static;margin-top:4px;max-height:240px;}
+      /* 料理名サジェスト：作った人候補と同じ絶対配置ドロップダウン。
+         下のチップ・URL・保存ボタンの位置を変えず、候補が多い時は内部だけスクロールする */
+      .dish-name-wrap{position:relative;min-width:0;}
+      .suggest.dish-suggest{max-height:240px;}
       .suggest.dish-suggest button{min-height:48px;padding:12px;display:flex;align-items:center;}
       .seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:2px;}
       .seg button{
@@ -163,7 +165,7 @@
         font-family:inherit;font-size:16px;font-weight:700;padding:13px;border-radius:12px;cursor:pointer;
       }
       .savebtn:active{opacity:.85;}
-      .formmsg{color:var(--danger);font-size:13px;margin-top:8px;min-height:1em;}
+      .formmsg{color:var(--danger);font-size:13px;margin-top:8px;min-height:1.55em;line-height:1.55;}
       .toast{
         position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%) translateY(20px);
         background:var(--ink);color:var(--bg);font-size:14px;padding:10px 20px;border-radius:999px;
@@ -228,7 +230,11 @@
       .bal-group:first-child{margin-top:4px;}
       .bal-group .glabel{font-size:13px;font-weight:700;margin-bottom:6px;}
       .brow{display:flex;align-items:center;gap:8px;margin-top:5px;min-width:0;}
-      .brow .bname{flex:0 0 118px;font-size:12px;min-width:0;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;overflow:hidden;}
+      .brow .bname{flex:0 0 134px;font-size:12px;min-width:0;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;overflow:hidden;}
+      /* 少ないものへの印。場所は全行で常時確保し、印の出入りで名前・バーの位置を変えない */
+      .brow .bmark{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:transparent;}
+      .brow.low .bmark{background:var(--accent);}
+      .brow.low .bname{color:var(--accent);font-weight:700;}
       .brow .bname .chip-ico{font-size:13px;}
       .brow .btrack{flex:1;height:10px;background:var(--chip);border-radius:999px;overflow:hidden;min-width:0;}
       .brow .bfill{height:100%;background:var(--bar);border-radius:999px;min-width:2px;}
@@ -304,17 +310,6 @@
         font-family:inherit;font-size:12px;cursor:pointer;padding:4px 2px;
       }
       .folder-empty{font-size:13px;color:var(--sub);padding:6px 0 2px;}
-      .folder-confirm{
-        display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 2px;
-        background:var(--accent-soft);border-radius:10px;padding:8px 10px;font-size:12px;min-width:0;
-      }
-      .folder-confirm .fc-msg{flex:1 1 140px;min-width:0;}
-      .folder-confirm button{
-        flex:0 0 auto;border:0;font-family:inherit;font-size:12px;font-weight:700;
-        padding:6px 10px;border-radius:8px;cursor:pointer;
-      }
-      .folder-confirm .fc-yes{background:var(--danger);color:#fff;}
-      .folder-confirm .fc-no{background:var(--card);color:var(--sub);border:1px solid var(--line);}
       .fav-sel{
         -webkit-appearance:auto;appearance:auto;width:auto;max-width:128px;
         font-size:12px;padding:3px 4px;margin-top:5px;border-radius:8px;
@@ -389,6 +384,11 @@
       }
       .sheet-new[hidden]{display:none !important;}
       .sheet-cancel:active,.sheet-new:active{opacity:.85;}
+      .confirm-msg{font-size:16px;font-weight:700;text-align:center;line-height:1.6;overflow-wrap:anywhere;}
+      .confirm-yes{
+        flex:1;min-width:0;border:0;background:var(--danger);color:#fff;
+        font-family:inherit;font-size:15px;font-weight:700;padding:13px;border-radius:10px;cursor:pointer;
+      }
       /* ---------- 料理の編集（詳細画面） ---------- */
       .detail-edit-row{display:flex;justify-content:flex-end;margin-top:12px;min-width:0;}
       .detail-edit-btn{
@@ -439,10 +439,20 @@
       .search-box{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 14px;box-shadow:var(--shadow);min-width:0;}
       .search-box svg{width:18px;height:18px;flex:0 0 auto;color:var(--sub);}
       .search-box input{flex:1;min-width:0;border:0;background:transparent;font-size:16px;font-family:inherit;color:var(--ink);padding:11px 0;outline:none;}
-      .plan-bar{margin:0 0 8px;min-width:0;}
+      /* 今日作るもの：グリッドを押し下げないよう、タブバーの真上に固定する重ね表示バー。
+         右側は検索FAB（右下）の場所を空け、チップが多い時はバー内部だけスクロールする */
+      .plan-bar{
+        position:fixed;left:0;right:0;margin:0 auto;max-width:520px;z-index:60;
+        bottom:calc(60px + env(safe-area-inset-bottom, 0px));
+        background:var(--card);border-top:1px solid var(--line);
+        box-shadow:0 -2px 12px rgba(90,55,20,.10);
+        padding:10px 84px 10px 14px;min-width:0;
+      }
       .plan-bar[hidden]{display:none !important;}
+      /* バーに隠れないよう、プランがある時だけ本文末尾の余白を増やす（要素の位置は変えない） */
+      body.has-plan .wrap{padding-bottom:calc(230px + env(safe-area-inset-bottom, 0px));}
       .plan-label{font-size:12px;font-weight:700;color:var(--sub);margin-bottom:6px;}
-      .plan-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0;}
+      .plan-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0;max-height:70px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
       .plan-chip{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:#FFF7EE;font-size:13px;font-weight:700;padding:6px 8px 6px 12px;border-radius:999px;max-width:100%;}
       .plan-chip .pname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
       .plan-chip button{border:0;background:rgba(255,255,255,.25);color:#fff;width:20px;height:20px;border-radius:50%;font-size:13px;line-height:1;cursor:pointer;flex:0 0 auto;padding:0;font-family:inherit;}
@@ -494,7 +504,7 @@
       .search-inner{max-width:520px;margin:0 auto;padding:0 0 calc(110px + env(safe-area-inset-bottom, 0px));min-width:0;}
       .search-body{padding:12px 14px 0;min-width:0;}
       .filter-label{font-size:12px;color:var(--sub);margin:14px 0 5px;}
-      .filter-meta{display:flex;align-items:center;gap:10px;margin:14px 0 8px;min-width:0;}
+      .filter-meta{display:flex;align-items:center;gap:10px;margin:14px 0 8px;min-width:0;min-height:calc(13px * 1.55 + 8px);}
       .filter-count{font-size:13px;font-weight:700;}
       .filter-clear{margin-left:auto;border:0;background:transparent;color:var(--accent);font-family:inherit;font-size:13px;font-weight:700;padding:4px 0;cursor:pointer;}
       .filter-clear[hidden]{display:none !important;}
@@ -520,27 +530,19 @@
       .hist-day-card .meal-date{margin-top:0;}
       .meal-block{padding:6px 0 10px;border-bottom:1px solid var(--line);}
       .meal-block:last-child{border-bottom:0;}
-      .hist-confirm{
-        display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 4px;
-        background:var(--accent-soft);border-radius:10px;padding:8px 10px;font-size:12px;min-width:0;
-      }
-      .hist-confirm .hc-msg{flex:1 1 140px;min-width:0;font-weight:700;}
-      .hist-confirm .hc-actions{display:inline-flex;gap:6px;flex:0 0 auto;}
-      .hist-confirm button{
-        flex:0 0 auto;border:0;font-family:inherit;font-size:12px;font-weight:700;
-        padding:6px 10px;border-radius:8px;cursor:pointer;
-      }
-      .hist-confirm .hc-yes{background:var(--danger);color:#fff;}
-      .hist-confirm .hc-no{background:var(--card);color:var(--sub);border:1px solid var(--line);}
       .detail-photo-add{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}
       .detail-photo-add .photobtn{margin-top:10px;}
-      .detail-photo-add .upload-status{margin-top:10px;}
+      .detail-photo-add .upload-status{margin-top:10px;flex:1 1 140px;min-width:0;}
       .meal-head{display:flex;align-items:baseline;gap:8px;}
       .meal-kind{font-size:13px;font-weight:700;}
       .rec-label{font-size:13px;font-weight:800;margin:14px 0 6px;}
       .rec-label:first-child{margin-top:0;}
       .rec-label .hint{font-size:11px;color:var(--sub);font-weight:600;margin-left:6px;}
       .rec-chips{display:flex;flex-wrap:wrap;gap:6px;}
+      /* おすすめ食材：定義順固定。少ないものだけ従来の強調色にし、それ以外は静かな色にする。
+         パディング・太さは同じなので、印が移ってもチップの位置・幅は変わらない */
+      .rec-chips .gchip{border:1px solid transparent;}
+      .gchip.dim{background:transparent;border-color:var(--line);color:var(--sub);}
       .hrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
       .hrow::-webkit-scrollbar{display:none;}
       .hrow .dtile{flex:0 0 31%;border-radius:8px;}
@@ -661,11 +663,12 @@
       .auth-sub{color:var(--sub);font-size:14px;margin:0 0 22px;line-height:1.6;}
       .auth-login{width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:15px;font-weight:700;padding:13px;border-radius:12px;cursor:pointer;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;gap:10px;}
       .auth-login svg{width:19px;height:19px;flex:0 0 auto;display:block;}
-      .auth-msg{color:var(--danger);font-size:13px;min-height:1.2em;margin-top:12px;line-height:1.5;}
+      .auth-msg{color:var(--danger);font-size:13px;min-height:1.5em;margin-top:12px;line-height:1.5;}
       #login-retry{margin-top:10px;}
-      #login-retry[hidden]{display:none !important;}
-      .upload-status{font-size:12px;color:var(--sub);margin-top:8px;}
-      .upload-status[hidden]{display:none !important;}
+      /* 再試行ボタンは出入りでカードの位置を変えないよう、場所を常時確保する */
+      #login-retry[hidden]{display:flex !important;visibility:hidden;}
+      /* 状態表示は1行分を常時確保し、出入りで下の要素を動かさない */
+      .upload-status{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.5;min-height:1.5em;}
       .set-block{margin-top:18px;text-align:left;}
       .set-block:first-of-type{margin-top:4px;}
       .set-label{font-size:12px;color:var(--sub);margin-bottom:5px;display:block;}
@@ -789,7 +792,6 @@
           <button type="button" class="fav-edit-btn" id="fav-edit-btn">編集</button>
         </div>
         <div id="fav-grid-view">
-          <div id="fav-edit-confirm"></div>
           <div class="folder-grid" id="fav-folder-grid"></div>
           <div class="fav-edit-tools" id="fav-edit-tools" hidden>
             <button type="button" class="fav-new-btn" id="fav-newfolder-btn">＋ 新規フォルダを追加</button>
@@ -817,7 +819,7 @@
       <div class="tab-panel" id="panel-balance" role="tabpanel" aria-label="バランス" hidden>
       <!-- バランス -->
       <section>
-        <h2 class="sec">バランス <span class="hint">直近14日の使用回数・少ない順</span></h2>
+        <h2 class="sec">バランス <span class="hint">直近14日の使用回数・●は少ないもの</span></h2>
         <div class="card" id="balance"></div>
       </section>
 
@@ -944,6 +946,15 @@
         <div class="sheet-actions">
           <button type="button" class="sheet-cancel" id="edit-cancel">キャンセル</button>
           <button type="button" class="edit-save" id="edit-save">保存する</button>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-backdrop" id="confirm-sheet" hidden>
+      <div class="sheet" role="dialog" aria-label="削除の確認">
+        <div class="confirm-msg" id="confirm-msg"></div>
+        <div class="sheet-actions">
+          <button type="button" class="sheet-cancel" id="confirm-no">キャンセル</button>
+          <button type="button" class="confirm-yes" id="confirm-yes">削除する</button>
         </div>
       </div>
     </div>
@@ -1495,6 +1506,10 @@
       var thumbs = document.createElement('div'); thumbs.className = 'thumbs';
       block.appendChild(thumbs);
 
+      var upStatus = document.createElement('div');
+      upStatus.className = 'upload-status';
+      block.appendChild(upStatus);
+
       var photo = document.createElement('label');
       photo.className = 'photobtn';
       photo.innerHTML = '＋ 写真を追加';
@@ -1553,7 +1568,7 @@
         if(url){
           if(status){
             status.textContent = '写真を追加したよ';
-            setTimeout(function(){ status.hidden = true; }, 1600);
+            setTimeout(function(){ status.textContent = ''; }, 1600);
           }
           onSuccess(url);
         }else if(status){
@@ -1694,12 +1709,14 @@
         });
       });
       document.getElementById('balance').innerHTML = groups.map(function(g){
-        var rows = g.items.slice().sort(function(a,b){ return counts[a] - counts[b]; });
+        /* 並びは定義順で固定し、記録のたびに入れ替えない。少ないものは印とバーで示す */
         var max = Math.max.apply(null, g.items.map(function(x){ return counts[x]; }).concat([1]));
+        var min = Math.min.apply(null, g.items.map(function(x){ return counts[x]; }));
         return '<div class="bal-group"><div class="glabel">' + g.label + '</div>' +
-          rows.map(function(x){
+          g.items.map(function(x){
             var w = counts[x] === 0 ? 0 : Math.max(8, Math.round(counts[x] / max * 100));
-            return '<div class="brow"><span class="bname">' + labelWithIcon(x) + '</span>' +
+            var low = counts[x] === min && min < max;
+            return '<div class="brow' + (low ? ' low' : '') + '"><span class="bname"><span class="bmark"></span>' + labelWithIcon(x) + '</span>' +
               '<span class="btrack"><span class="bfill ' + g.cls + (counts[x] === 0 ? ' zero' : '') + '" style="display:block;width:' + w + '%"></span></span>' +
               '<span class="bnum">' + counts[x] + '回</span></div>';
           }).join('') + '</div>';
@@ -1849,10 +1866,14 @@
             d.ingredients.forEach(function(x){ if(counts[x] != null) counts[x]++; });
           });
         });
-        var recIngs = PROTEINS.concat(VEGS).slice().sort(function(a,b){ return counts[a] - counts[b]; }).slice(0, 8);
+        /* 少ない食材の選定（上位8件）は従来どおり。表示は全食材を定義順で固定し、
+           少ないものだけ強調色の印を付ける（顔ぶれ・順序は記録で入れ替えない） */
+        var allIngs = PROTEINS.concat(VEGS);
+        var recIngs = allIngs.slice().sort(function(a,b){ return counts[a] - counts[b]; }).slice(0, 8);
         html += '<div class="rec-label">こんな食材がおすすめです</div>' +
-          '<div class="rec-chips">' + recIngs.map(function(x){
-            return '<span class="gchip' + (VEGS.indexOf(x) >= 0 ? ' veg' : '') + '">' + labelWithIcon(x) + '</span>';
+          '<div class="rec-chips">' + allIngs.map(function(x){
+            var low = recIngs.indexOf(x) >= 0;
+            return '<span class="gchip' + (VEGS.indexOf(x) >= 0 ? ' veg' : '') + (low ? '' : ' dim') + '">' + labelWithIcon(x) + '</span>';
           }).join('') + '</div>';
         var rel = byStale(cat.filter(function(r){
           return r.ingredients.some(function(x){ return recIngs.indexOf(x) >= 0; });
@@ -1879,6 +1900,29 @@
       if(!panel) return;
       panel.addEventListener('input', function(){ renderRecommend(); });
       panel.addEventListener('click', function(){ setTimeout(renderRecommend, 0); });
+    })();
+
+    /* ================= 削除確認シート（フォルダ／履歴で共通） ================= */
+    var confirmOnYes = null;
+    function openConfirmSheet(message, noLabel, onYes){
+      document.getElementById('confirm-msg').textContent = message;
+      document.getElementById('confirm-no').textContent = noLabel;
+      confirmOnYes = onYes;
+      document.getElementById('confirm-sheet').hidden = false;
+    }
+    function closeConfirmSheet(){
+      confirmOnYes = null;
+      document.getElementById('confirm-sheet').hidden = true;
+    }
+    (function(){
+      var sheet = document.getElementById('confirm-sheet');
+      sheet.addEventListener('click', function(ev){ if(ev.target === sheet) closeConfirmSheet(); });
+      document.getElementById('confirm-no').addEventListener('click', closeConfirmSheet);
+      document.getElementById('confirm-yes').addEventListener('click', function(){
+        var fn = confirmOnYes;
+        closeConfirmSheet();
+        if(fn) fn();
+      });
     })();
 
     /* ================= お気に入りタブ／保存先シート ================= */
@@ -1925,18 +1969,12 @@
     function confirmDeleteFolder(fid){
       var folder = favState.folders.filter(function(f){ return f.id === fid; })[0];
       if(!folder) return;
-      var box = document.getElementById('fav-edit-confirm');
-      if(!box) return;
-      box.innerHTML = '<div class="folder-confirm"><span class="fc-msg">「' + esc(folder.name) + '」を削除しますか？中の料理は未分類に移ります。</span>' +
-        '<button type="button" class="fc-yes">削除する</button><button type="button" class="fc-no">やめる</button></div>';
-      box.querySelector('.fc-no').addEventListener('click', function(){ box.innerHTML = ''; });
-      box.querySelector('.fc-yes').addEventListener('click', function(){
+      openConfirmSheet('「' + folder.name + '」を削除しますか？中の料理は未分類に移ります。', 'やめる', function(){
         Object.keys(favState.map).forEach(function(n){
           if(favState.map[n] === fid) favState.map[n] = '';
         });
         favState.folders = favState.folders.filter(function(f){ return f.id !== fid; });
         persistFav();
-        box.innerHTML = '';
         renderAll();
       });
     }
@@ -1975,13 +2013,11 @@
       var grid = document.getElementById('fav-folder-grid');
       var dishBox = document.getElementById('fav-search-dishes');
       var tools = document.getElementById('fav-edit-tools');
-      var confirmBox = document.getElementById('fav-edit-confirm');
       if(q){
         /* 検索中：フォルダカードは出さず、ヒットした料理の一覧だけを出す */
         grid.innerHTML = '';
         grid.style.display = 'none';
         if(tools) tools.hidden = true;
-        if(confirmBox) confirmBox.innerHTML = '';
         var hits = Object.keys(favState.map).filter(function(n){ return kanaNorm(n).indexOf(q) >= 0; })
           .map(function(n){ return map[n] || {name: n, date: '', url: '', image: null}; })
           .sort(function(a,b){ return (a.date || '') < (b.date || '') ? 1 : (a.date || '') > (b.date || '') ? -1 : 0; });
@@ -2019,7 +2055,6 @@
           });
         });
         if(tools) tools.hidden = !favEditMode;
-        if(confirmBox && !favEditMode) confirmBox.innerHTML = '';
       }
       var emptyEl = document.getElementById('fav-empty');
       if(emptyEl) emptyEl.hidden = !(Object.keys(favState.map).length === 0 && !q);
@@ -2156,6 +2191,7 @@
       var chips = document.getElementById('plan-chips');
       if(!bar || !chips) return;
       if(planState.date !== todayStr()){ planState = {date: todayStr(), items: []}; persistPlan(); }
+      document.body.classList.toggle('has-plan', planState.items.length > 0);
       if(!planState.items.length){ bar.hidden = true; chips.innerHTML = ''; return; }
       bar.hidden = false;
       chips.innerHTML = planState.items.map(function(n){
@@ -2401,7 +2437,7 @@
       document.getElementById('detail-body').innerHTML =
         '<div id="detail-carousel">' + carouselHTML(info.images) + '</div>' +
         '<div class="detail-photo-add"><label class="photobtn">＋ 写真を追加<input type="file" id="detail-photo-input" accept="image/*" multiple style="display:none"></label>' +
-        '<div class="upload-status" id="detail-upload-status" hidden></div></div>' +
+        '<div class="upload-status" id="detail-upload-status"></div></div>' +
         '<div class="detail-meta">' + statsLine + (inP ? ' ・ 今日作るものに入ってるよ' : '') + link + '</div>' +
         chips +
         '<div class="detail-edit-row"><button type="button" class="detail-edit-btn" id="detail-edit-btn">編集</button></div>' +
@@ -2419,22 +2455,10 @@
       if(detailEditBtn) detailEditBtn.addEventListener('click', openDishEdit);
       document.getElementById('detail-body').querySelectorAll('[data-del-entry]').forEach(function(btn){
         btn.addEventListener('click', function(){
-          var block = btn.closest ? btn.closest('.meal-block') : null;
-          if(!block) block = btn.parentElement;
-          if(!block || block.querySelector('.hist-confirm')) return;
           var entryId = btn.getAttribute('data-del-entry');
           var dateStr = btn.getAttribute('data-del-date') || '';
           var mealStr = btn.getAttribute('data-del-meal') || '';
-          var conf = document.createElement('div');
-          conf.className = 'hist-confirm';
-          conf.innerHTML = '<span class="hc-msg">' + esc(jpDate(dateStr)) + 'の' + esc(mealStr) + '食の記録を削除しますか？</span>' +
-            '<span class="hc-actions"><button type="button" class="hc-yes">削除する</button>' +
-            '<button type="button" class="hc-no">キャンセル</button></span>';
-          block.appendChild(conf);
-          conf.querySelector('.hc-no').addEventListener('click', function(){
-            conf.remove();
-          });
-          conf.querySelector('.hc-yes').addEventListener('click', function(){
+          openConfirmSheet(jpDate(dateStr) + 'の' + mealStr + '食の記録を削除しますか？', 'キャンセル', function(){
             entries = entries.filter(function(e){ return e.id !== entryId; });
             persist(); refreshDatalist(); renderAll();
             if(recipeDetailInfo(name).count > 0){ openDetail(name); }else{ closeDetail(); }
@@ -2480,6 +2504,8 @@
       if(delBtn) delBtn.style.display = 'none';
       var photoBtn = editBlock.querySelector('.photobtn');
       if(photoBtn) photoBtn.style.display = 'none';
+      var upSt = editBlock.querySelector('.upload-status');
+      if(upSt) upSt.style.display = 'none';
       document.getElementById('edit-sheet').hidden = false;
     }
     function closeDishEdit(){
