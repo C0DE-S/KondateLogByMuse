@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Kondate App v1.5.0 -->
+<!-- Kondate App v1.5.1 -->
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
@@ -653,7 +653,9 @@
       }
       /* ---------- ログイン／設定／アップロード ---------- */
       .app-top{display:flex;justify-content:flex-end;padding:2px 0 0;}
-      .gear-btn{border:1px solid var(--line);background:var(--card);color:var(--sub);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow);padding:0;flex:0 0 auto;}
+      .gear-btn{position:relative;z-index:2;border:1px solid var(--line);background:var(--card);color:var(--sub);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow);padding:0;flex:0 0 auto;}
+      /* 見た目は36pxのまま、当たり判定だけ44pxに広げる（位置・レイアウトは不変） */
+      .gear-btn::after{content:"";position:absolute;inset:-5px;border-radius:50%;}
       .gear-btn svg{width:19px;height:19px;display:block;}
       .auth-gate{position:fixed;inset:0;z-index:300;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 18px;overflow-y:auto;}
       .auth-gate[hidden]{display:none !important;}
@@ -663,7 +665,12 @@
       .auth-sub{color:var(--sub);font-size:14px;margin:0 0 22px;line-height:1.6;}
       .auth-login{width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:15px;font-weight:700;padding:13px;border-radius:12px;cursor:pointer;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;gap:10px;}
       .auth-login svg{width:19px;height:19px;flex:0 0 auto;display:block;}
-      .auth-msg{color:var(--danger);font-size:13px;min-height:1.5em;margin-top:12px;line-height:1.5;}
+      /* 主ボタンは状態ごとに1つだけ強調し、もう一方は従の見た目にする（Hickの法則） */
+      .auth-login.is-primary{background:var(--accent);border-color:transparent;color:#FFF7EE;}
+      .auth-login.is-sub{background:transparent;box-shadow:none;color:var(--sub);font-weight:600;}
+      .auth-login:disabled{cursor:default;opacity:.55;}
+      /* メッセージは最大2行分を常時確保し、出入り・行数で下のボタンを動かさない */
+      .auth-msg{color:var(--danger);font-size:13px;min-height:3em;margin-top:12px;line-height:1.5;}
       #login-retry{margin-top:10px;}
       /* 再試行ボタンは出入りでカードの位置を変えないよう、場所を常時確保する */
       #login-retry[hidden]{display:flex !important;visibility:hidden;}
@@ -1107,6 +1114,23 @@
       appId: "1:746277996705:web:aa88c869d1dbd63044c8e0"
     };
     var fsAuth = null;
+    /* ログイン画面の主ボタンは状態ごとに1つ: 'login'=通常 / 'retry'=ログイン失敗時（再試行が主・ログインが従）
+       / 'reload'=読み込み失敗時（再読み込みが主・ログインは無効で従）。ボタン2枠は常時確保済みで位置は不変 */
+    function setAuthPrimary(mode){
+      var login = document.getElementById('login-btn');
+      var retry = document.getElementById('login-retry');
+      if(!login || !retry) return;
+      if(mode === 'login'){
+        login.classList.remove('is-sub'); login.disabled = false;
+        retry.hidden = true; retry.classList.remove('is-primary');
+        retry.textContent = 'もう一度試す'; retry.setAttribute('data-action', 'login');
+      }else{
+        login.classList.add('is-sub'); login.disabled = (mode === 'reload');
+        retry.hidden = false; retry.classList.add('is-primary');
+        retry.textContent = (mode === 'reload') ? '再読み込み' : 'もう一度試す';
+        retry.setAttribute('data-action', (mode === 'reload') ? 'reload' : 'login');
+      }
+    }
     function handleFsError(err){
       if(err && err.code === 'permission-denied') showDenied();
     }
@@ -1164,6 +1188,7 @@
       var msg = document.getElementById('auth-msg');
       if(typeof firebase === 'undefined'){
         if(msg) msg.textContent = '読み込みに失敗したよ。通信環境を確認して、再読み込みしてね';
+        setAuthPrimary('reload');
         return;
       }
       try{ firebase.initializeApp(firebaseConfig); }catch(e){}
@@ -1181,6 +1206,7 @@
           if(fsUnsub){ fsUnsub(); fsUnsub = null; }
           fsDocRef = null;
           hideDenied();
+          setAuthPrimary('login');
           if(gate) gate.hidden = false;
         }
       });
@@ -2762,10 +2788,9 @@
     (function(){
       var msg = document.getElementById('auth-msg');
       function doLogin(){
-        var retry = document.getElementById('login-retry');
-        if(!fsAuth){ if(msg) msg.textContent = 'まだ準備中だよ。少し待って再読み込みしてね'; return; }
+        if(!fsAuth){ if(msg) msg.textContent = 'まだ準備中だよ。少し待って再読み込みしてね'; setAuthPrimary('reload'); return; }
         if(msg) msg.textContent = '';
-        if(retry) retry.hidden = true;
+        setAuthPrimary('login');
         var provider = new firebase.auth.GoogleAuthProvider();
         /* リダイレクト方式はストレージ分離環境で「missing initial state」エラーに
            なるため使わず、ポップアップ方式一本にする */
@@ -2774,8 +2799,8 @@
             if(msg) msg.textContent = 'ログインがキャンセルされたよ';
             return;
           }
-          if(msg) msg.textContent = 'ログインできませんでした。ポップアップがブロックされている場合は許可してから、もう一度試してね。うまくいかない時は、Safariでこのページを開いてログインしてみてね';
-          if(retry) retry.hidden = false;
+          if(msg) msg.textContent = 'ログインできませんでした。ポップアップを許可して再試行してね。うまくいかない時はSafariで開いてね';
+          setAuthPrimary('retry');
         });
       }
       function doLogout(){
@@ -2783,7 +2808,10 @@
         closeSettings();
       }
       document.getElementById('login-btn').addEventListener('click', doLogin);
-      document.getElementById('login-retry').addEventListener('click', doLogin);
+      document.getElementById('login-retry').addEventListener('click', function(){
+        if(this.getAttribute('data-action') === 'reload'){ location.reload(); return; }
+        doLogin();
+      });
       document.getElementById('denied-logout').addEventListener('click', doLogout);
       document.getElementById('logout-btn').addEventListener('click', doLogout);
 
